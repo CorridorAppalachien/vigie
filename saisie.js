@@ -49,6 +49,17 @@ function avis(txt, duree = 7000) {
   el.onclick = () => { el.hidden = true; };
 }
 
+// « A et  B; a / C » → « A, B, C » : séparateurs uniformes, espaces nettoyées, doublons retirés
+// (sans tenir compte des majuscules; la première écriture est gardée, majuscules intactes).
+export function normaliserObservateurs(txt) {
+  const vus = new Set();
+  return txt
+    .split(/\s+et\s+|[,;/+]/i)
+    .map((n) => n.replace(/\s+/g, ' ').trim())
+    .filter((n) => n && !vus.has(n.toLowerCase()) && vus.add(n.toLowerCase()))
+    .join(', ');
+}
+
 function message(txt) {
   $('fiche-erreur').textContent = txt;
   $('fiche-erreur').hidden = !txt;
@@ -92,7 +103,7 @@ async function dessinerElements() {
     const classe = 'element ' + (el.envoye ? 'envoye' : 'a-envoyer');
     let calque;
     if (el.type === 'point') calque = L.circleMarker(versCarte(el.coords[0]), { radius: 8, className: classe });
-    else if (el.type === 'ligne') calque = L.polyline(el.coords.map(versCarte), { className: classe, weight: 5 });
+    else if (el.type === 'ligne') calque = L.polyline(el.coords.map(versCarte), { className: classe + ' ligne', weight: 5 });
     else calque = L.polygon(el.coords.map(versCarte), { className: classe, weight: 3 });
     calque.on('click', (e) => {
       if (trace || forme) return; // le clic passe à la carte (sommet posé par-dessus un élément)
@@ -215,7 +226,7 @@ function majTrace() {
   $('trace-terminer').disabled = n < MIN_SOMMETS[trace.type];
   trace.calque.clearLayers();
   const ll = trace.sommets.map(versCarte);
-  if (trace.type === 'ligne' && n > 1) L.polyline(ll, { className: 'trace', weight: 4 }).addTo(trace.calque);
+  if (trace.type === 'ligne' && n > 1) L.polyline(ll, { className: 'trace ligne', weight: 4 }).addTo(trace.calque);
   if (trace.type === 'polygone' && n > 1) L.polygon(ll, { className: 'trace', weight: 3 }).addTo(trace.calque);
   ll.forEach((p) => L.circleMarker(p, { radius: 6, className: 'sommet-trace', interactive: false }).addTo(trace.calque));
 }
@@ -429,7 +440,7 @@ $('formulaire').addEventListener('submit', async (e) => {
     nombre_indiv: nombreVisible ? parseInt($('f-nombre').value, 10) : null,
     longueur_m: dimVisible ? parseFloat($('f-longueur').value) : null,
     largeur_m: dimVisible ? parseFloat($('f-largeur').value) : null,
-    observateurs: $('f-observateurs').value.trim(),
+    observateurs: normaliserObservateurs($('f-observateurs').value),
     date_obs: $('f-date').value,
     identifiant: $('f-identifiant').value.trim(),
     id_suivi: $('f-suivi').value.trim().toUpperCase(),
@@ -515,7 +526,7 @@ function commencerForme(el) {
 function dessinerForme() {
   if (forme.ligne) forme.ligne.remove();
   const ll = forme.sommets.map(versCarte);
-  if (forme.el.type === 'ligne') forme.ligne = L.polyline(ll, { className: 'trace', weight: 4, interactive: false }).addTo(forme.calque);
+  if (forme.el.type === 'ligne') forme.ligne = L.polyline(ll, { className: 'trace ligne', weight: 4, interactive: false }).addTo(forme.calque);
   else if (forme.el.type === 'polygone') forme.ligne = L.polygon(ll, { className: 'trace', weight: 3, interactive: false }).addTo(forme.calque);
 }
 
