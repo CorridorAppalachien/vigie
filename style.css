@@ -143,8 +143,8 @@ main { flex: 1; padding: 16px; max-width: 640px; width: 100%; margin: 0 auto; }
 path.element { stroke-opacity: 1; }
 path.element.a-envoyer { stroke: var(--orange); fill: var(--orange); fill-opacity: .25; }
 path.element.envoye { stroke: #6b4fbb; fill: #6b4fbb; fill-opacity: .2; }
-path.element[d$="z"] { } /* polygones et points : remplissage ci-dessus */
 path.trace { stroke: #d81b60; fill: #d81b60; fill-opacity: .15; stroke-dasharray: 8 6; }
+path.ligne { fill: none !important; } /* une ligne n'a jamais de remplissage (seuls points et polygones) */
 path.sommet-trace { stroke: #fff; stroke-width: 2; fill: #d81b60; fill-opacity: 1; }
 .poignee { width: 26px; height: 26px; border-radius: 50%; background: #d81b60; border: 3px solid #fff; box-shadow: 0 1px 4px #0006; }
 

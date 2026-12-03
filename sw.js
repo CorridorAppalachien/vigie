@@ -1,8 +1,16 @@
 // Garde l'application dans le téléphone pour l'utiliser hors ligne.
-// Réseau d'abord (versions à jour quand il y a du signal), sinon la copie gardée.
+//
+// Mise à jour d'un seul bloc : le téléphone utilise toujours une version COMPLÈTE.
+// - Quand sw.js change (nouveau numéro ci-dessous), le téléphone télécharge en arrière-plan
+//   TOUS les fichiers de la nouvelle version. Si un seul échoue (signal faible),
+//   rien ne change : l'ancienne version reste en usage et l'essai reprend à la prochaine ouverture.
+// - Une fois tout arrivé, la nouvelle version remplace l'ancienne à la prochaine ouverture.
+// - Les fichiers sont toujours servis à partir de la version installée : jamais de mélange.
+//
+// ⚠ À CHAQUE MISE EN LIGNE, AUGMENTER LE NUMÉRO (sinon les téléphones ne voient pas le changement).
+//   Il s'affiche en bas de l'accueil (« V 0.6 »). Tout nouveau fichier doit aussi être ajouté à FICHIERS.
 // Nom de cache distinct de la version stable (même adresse GitHub Pages possible).
-// Le numéro de version est affiché en bas de l'accueil (« V 0.5 ») : l'augmenter à chaque mise en ligne.
-const CACHE = 'vigie-v0.5';
+const CACHE = 'vigie-v0.6';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'geo.js', 'manifest.webmanifest',
   'stockage.js', 'saisie.js', 'envoi.js', 'zip.js', 'listes.js',
@@ -12,7 +20,18 @@ const FICHIERS = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    // Nouvelle copie complète, en contournant le cache web (sinon GitHub peut redonner
+    // un fichier vieux de 10 minutes). Tout ou rien : un échec annule l'installation.
+    const cache = await caches.open(CACHE);
+    try {
+      await cache.addAll(FICHIERS.map((f) => new Request(f, { cache: 'reload' })));
+    } catch (err) {
+      await caches.delete(CACHE);
+      throw err;
+    }
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (e) => {
@@ -28,17 +47,10 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    try {
-      // Signal faible : on n'attend pas plus de 3 s avant de prendre la copie locale.
-      const reponse = await Promise.race([
-        fetch(e.request),
-        new Promise((_, ko) => setTimeout(() => ko(new Error('délai')), 3000)),
-      ]);
-      if (reponse.ok && !url.search) cache.put(e.request, reponse.clone());
-      return reponse;
-    } catch {
-      return (await cache.match(e.request, { ignoreSearch: true })) || Response.error();
-    }
+    // Fichier de l'application : toujours celui de la version installée.
+    const garde = await caches.match(e.request, { cacheName: CACHE, ignoreSearch: true });
+    if (garde) return garde;
+    // Autre chose (ex. PDF d'essai sur le poste) : le réseau.
+    return fetch(e.request);
   })());
 });

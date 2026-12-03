@@ -35,6 +35,8 @@ avec la pastille en haut à droite.
 - **Point** : toucher la carte à l’endroit voulu, ou *À ma position*.
 - **Ligne** / **Polygone** : toucher la carte pour chaque sommet, ou *Sommet à ma position* en marchant.
   ↶ retire le dernier sommet; *Terminer* ouvre la fiche.
+- Avec *À ma position*, une confirmation est demandée si la précision GPS dépasse 10 m,
+  avec un avertissement plus fort au-delà de 100 m.
 - **Fiche** : catégorie (et sous-catégorie), observateurs, date, identifiant (heure), code de suivi,
   commentaire et jusqu’à 5 photos (facultatives). Selon l’espèce, le nombre d’individus ou la taille de la colonie
   est demandé. Les photos sont réduites automatiquement (moins de 1 Mo chacune).
@@ -48,8 +50,8 @@ En **orange** : à envoyer. En **violet** : déjà envoyé.
 Sur l’écran d’accueil : **Préparer l’envoi au Corridor**, puis **Partager le fichier**.
 
 - **iPhone** : le menu Partager s’ouvre (courriel, Drive, etc.).
-- **Android** : le fichier est enregistré dans **Téléchargements**; le joindre à un courriel
-  ou le déposer dans Drive.
+- **Android** : le fichier est enregistré dans **Téléchargements**; le joindre au courriel.
+  Touchez OK une fois le courriel envoyé, ou Annuler s’il ne l’est pas encore.
 - Les éléments sont ensuite marqués « envoyé ». Un élément modifié après coup redevient « à envoyer » :
   le renvoyer ne crée pas de doublon.
 - Au-delà d’environ 20 Mo (beaucoup de photos), passer par Drive plutôt que par courriel.
@@ -93,8 +95,11 @@ en `text/javascript` (par exemple `npx http-server -p 8766`), puis ouvrir
 `http://localhost:8766/?pdf=chemin/carte.pdf&sim=45.2325,-72.2635`
 (`pdf` : un PDF servi par le même serveur, ajouté à la liste; `sim` : position GPS simulée).
 
-**Mise à jour** : remplacer les fichiers dans ce dépôt, et augmenter la version dans le nom de cache
-de `sw.js` (`vigie-v0.5` → `vigie-v0.6`…) pour que les téléphones prennent la nouvelle version à leur
-prochaine ouverture avec du réseau. Ce numéro s’affiche en bas de l’accueil (« V 0.5 »).
+**Mise à jour** : remplacer les fichiers dans ce dépôt **et toujours augmenter la version** dans
+`sw.js` (`vigie-v0.6` → `vigie-v0.7`…). Sans ce changement, les téléphones gardent l’ancienne version.
+Le téléphone télécharge alors toute la nouvelle version en arrière-plan et ne l’utilise qu’une fois
+complète (jamais de mélange d’ancien et de nouveau, même avec un signal faible); elle s’affiche à
+l’ouverture suivante. Le numéro apparaît en bas de l’accueil (« V 0.6 »). Un nouveau fichier doit
+aussi être ajouté à la liste `FICHIERS` de `sw.js`.
 
 Ne pas verser de cartes PDF réelles dans ce dépôt public.

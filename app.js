@@ -141,9 +141,10 @@ $('envoyer').onclick = async () => {
   const resultat = await partager(pret);
   if (resultat === 'annule') return;
   if (resultat === 'telecharge' &&
-      !confirm(`Le fichier ${pret.nom} est dans les téléchargements du téléphone.\n` +
-               'Joignez-le à un courriel ou déposez-le dans Drive pour le Corridor.\n\n' +
-               'Marquer ces éléments comme envoyés?')) {
+      !confirm(`Le fichier ${pret.nom} est enregistré dans Téléchargements.\n\n` +
+               'Joignez-le à votre courriel au Corridor appalachien.\n\n' +
+               'Touchez OK une fois le courriel envoyé : les éléments seront marqués comme envoyés.\n' +
+               'Pas encore envoyé? Touchez Annuler : ils resteront à envoyer.')) {
     return;
   }
   await marquerEnvoyes(pret.ids, Date.now());
@@ -269,10 +270,10 @@ let simulation = null;
 
 function demarrerPosition() {
   etat('Recherche du signal GPS…');
-  const sim = new URLSearchParams(location.search).get('sim'); // essai : ?sim=lat,lon
+  const sim = new URLSearchParams(location.search).get('sim'); // essai : ?sim=lat,lon[,précision]
   if (sim) {
-    const [lat, lon] = sim.split(',').map(Number);
-    const envoyer = () => placerPosition({ lat, lon, precision: 5, cap: null });
+    const [lat, lon, prec] = sim.split(',').map(Number);
+    const envoyer = () => placerPosition({ lat, lon, precision: prec || 5, cap: null });
     envoyer();
     simulation = setInterval(envoyer, 2000);
     return;

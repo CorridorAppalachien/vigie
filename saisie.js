@@ -248,10 +248,26 @@ function surClicCarte(e) {
 }
 
 $('trace-gps').onclick = () => {
-  const pos = ctx && ctx.position();
+  if (!ctx) return;
+  const pos = ctx.position();
   if (!pos) { ctx.etat('Position GPS pas encore disponible', 'erreur'); return; }
+  if (!precisionAcceptee(pos.precision)) return;
   ajouterSommet([pos.lat, pos.lon], pos.precision);
 };
+
+// Précision GPS : confirmation au-delà de 10 m, avertissement plus fort au-delà de 100 m.
+const PRECISION_AVERTIR = 10, PRECISION_ALERTE = 100;
+function precisionAcceptee(precision) {
+  const m = Math.round(precision);
+  if (!(precision > PRECISION_AVERTIR)) return true;
+  if (precision > PRECISION_ALERTE) {
+    return confirm(`⚠ Précision GPS très faible : ± ${m} m.\n\n` +
+      'La position pourrait être loin de l’endroit réel. Attendez que le signal s’améliore ' +
+      '(ciel dégagé, téléphone immobile) ou touchez plutôt la carte à l’endroit voulu.\n\n' +
+      'Utiliser quand même cette position?');
+  }
+  return confirm(`Précision GPS : ± ${m} m.\n\nUtiliser cette position?`);
+}
 $('trace-retirer').onclick = () => { if (trace) { trace.sommets.pop(); majTrace(); } };
 $('trace-annuler').onclick = () => annulerTrace();
 $('trace-terminer').onclick = () => terminerTrace();
@@ -432,6 +448,7 @@ async function reduirePhoto(fichier) {
 
 $('formulaire').addEventListener('submit', async (e) => {
   e.preventDefault();
+  if (!fiche) return;
   const a = fiche.el.attributs;
   const nombreVisible = !$('bloc-nombre').hidden, dimVisible = !$('bloc-dimensions').hidden;
   const v = {
