@@ -263,6 +263,21 @@ export const LISTES = {
    "organisme": "MECA"
   },
   {
+   "libelle": "Bédard-Durand",
+   "code": "BEDA",
+   "organisme": "ACA"
+  },
+  {
+   "libelle": "Bélanger",
+   "code": "BLNG",
+   "organisme": "FCM"
+  },
+  {
+   "libelle": "Béniak",
+   "code": "BENI",
+   "organisme": "CVS"
+  },
+  {
    "libelle": "Berger-Coupry",
    "code": "BERG",
    "organisme": "CVS"
@@ -323,13 +338,13 @@ export const LISTES = {
    "organisme": "CVS"
   },
   {
-   "libelle": "Brisebois-Surprenant",
-   "code": "BRIS",
+   "libelle": "Brière",
+   "code": "BRGU",
    "organisme": "ACA"
   },
   {
-   "libelle": "Brière",
-   "code": "BRGU",
+   "libelle": "Brisebois-Surprenant",
+   "code": "BRIS",
    "organisme": "ACA"
   },
   {
@@ -345,21 +360,6 @@ export const LISTES = {
   {
    "libelle": "Brzeski",
    "code": "BRES",
-   "organisme": "CVS"
-  },
-  {
-   "libelle": "Bédard-Durand",
-   "code": "BEDA",
-   "organisme": "ACA"
-  },
-  {
-   "libelle": "Bélanger",
-   "code": "BLNG",
-   "organisme": "FCM"
-  },
-  {
-   "libelle": "Béniak",
-   "code": "BENI",
    "organisme": "CVS"
   },
   {
@@ -823,6 +823,11 @@ export const LISTES = {
    "organisme": "CVS"
   },
   {
+   "libelle": "Pépin",
+   "code": "PEPI",
+   "organisme": "SCMB"
+  },
+  {
    "libelle": "Philibert",
    "code": "PHIL",
    "organisme": "SCMB"
@@ -858,11 +863,6 @@ export const LISTES = {
    "organisme": "CNC"
   },
   {
-   "libelle": "Pépin",
-   "code": "PEPI",
-   "organisme": "SCMB"
-  },
-  {
    "libelle": "Québec Lodge Camp",
    "code": "TQLF",
    "organisme": "FCM"
@@ -871,6 +871,11 @@ export const LISTES = {
    "libelle": "Ransom",
    "code": "RANS",
    "organisme": "FCM"
+  },
+  {
+   "libelle": "Rémillard",
+   "code": "REMI",
+   "organisme": "CENS"
   },
   {
    "libelle": "Ross",
@@ -888,11 +893,6 @@ export const LISTES = {
    "organisme": "ACA"
   },
   {
-   "libelle": "Rémillard",
-   "code": "REMI",
-   "organisme": "CENS"
-  },
-  {
    "libelle": "Sactouris",
    "code": "SACT",
    "organisme": "FFMP"
@@ -901,6 +901,11 @@ export const LISTES = {
    "libelle": "Saint-Pierre",
    "code": "STPI",
    "organisme": "CVS"
+  },
+  {
+   "libelle": "Samson",
+   "code": "SAMS",
+   "organisme": "FCM"
   },
   {
    "libelle": "Scowen",
@@ -998,14 +1003,14 @@ export const LISTES = {
    "organisme": "SCMB"
   },
   {
-   "libelle": "Virgin Hill",
-   "code": "VIRG",
-   "organisme": "FCM"
-  },
-  {
    "libelle": "Vézina-Rioux",
    "code": "VERI",
    "organisme": "ACA"
+  },
+  {
+   "libelle": "Virgin Hill",
+   "code": "VIRG",
+   "organisme": "FCM"
   },
   {
    "libelle": "Wardman",
