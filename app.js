@@ -3,6 +3,7 @@ import { lireGeoref, creerTransformation } from './geo.js';
 import { listerCartes, lireCarte, lireFichier, ajouterCarte, supprimerCarte, listerElements } from './stockage.js';
 import { demarrerSaisie, arreterSaisie } from './saisie.js';
 import { preparerEnvoi, partager, marquerEnvoyes, LIMITE_COURRIEL } from './envoi.js';
+import { LISTES } from './listes.js';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = './lib/pdf.worker.min.mjs';
 
@@ -54,6 +55,26 @@ async function afficherListe() {
   afficherEnvoi(elements);
 }
 
+// Codes de propriété GAP présents dans le nom du fichier, comme mots entiers
+// (séparés par _ - espace ou point), sans tenir compte des majuscules.
+// « SPCI-Sentier » l'emporte sur « SPCI » quand les deux sont trouvés.
+const CODES = [...new Set(LISTES.proprietes.map((p) => p.code))].filter((c) => c !== 'AUTRE');
+function codesDansNom(nom) {
+  const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const trouves = CODES.filter((c) => new RegExp(`(^|[_\\-\\s.])${echapper(c)}($|[_\\-\\s.])`, 'i').test(nom));
+  return trouves.filter((c) => !trouves.some((autre) => autre !== c && autre.toLowerCase().includes(c.toLowerCase())));
+}
+
+function nouvelleMeta(nom, taille) {
+  const codes = codesDansNom(nom);
+  return {
+    id: crypto.randomUUID(), nom, ajout: Date.now(), taille,
+    propriete: codes.length === 1 ? codes[0] : null,
+    proprieteDetectee: codes.length === 1,      // message à la première ouverture
+    candidats: codes.length > 1 ? codes : null, // choix limité à ces propriétés
+  };
+}
+
 $('fichier').addEventListener('change', async (e) => {
   const fichiers = [...e.target.files];
   e.target.value = '';
@@ -64,10 +85,7 @@ $('fichier').addEventListener('change', async (e) => {
       const octets = await f.arrayBuffer();
       const georef = await lireGeoref(octets.slice(0));
       if (!georef) { refuses.push(f.name); continue; }
-      await ajouterCarte(
-        { id: crypto.randomUUID(), nom: f.name.replace(/\.pdf$/i, ''), ajout: Date.now(), taille: f.size, propriete: null },
-        octets,
-      );
+      await ajouterCarte(nouvelleMeta(f.name.replace(/\.pdf$/i, ''), f.size), octets);
     } catch (err) {
       console.error(err);
       refuses.push(f.name);
@@ -394,7 +412,7 @@ if (essai) {
     let meta = (await listerCartes()).find((c) => c.nom === nom);
     if (!meta) {
       const octets = await (await fetch(essai)).arrayBuffer();
-      meta = { id: crypto.randomUUID(), nom, ajout: Date.now(), taille: octets.byteLength, propriete: null };
+      meta = nouvelleMeta(nom, octets.byteLength);
       await ajouterCarte(meta, octets);
     } else {
       meta = await lireCarte(meta.id);

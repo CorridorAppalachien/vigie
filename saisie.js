@@ -38,6 +38,17 @@ const libelleElement = (el) => {
   return [a.categorie, a.sous_categorie].filter(Boolean).join(' – ') || 'Sans catégorie';
 };
 
+// Avis temporaire sous la barre du haut (l'état GPS, lui, se met à jour sans arrêt).
+let minuterieAvis = null;
+function avis(txt, duree = 7000) {
+  const el = $('avis');
+  el.textContent = txt;
+  el.hidden = false;
+  clearTimeout(minuterieAvis);
+  minuterieAvis = setTimeout(() => { el.hidden = true; }, duree);
+  el.onclick = () => { el.hidden = true; };
+}
+
 function message(txt) {
   $('fiche-erreur').textContent = txt;
   $('fiche-erreur').hidden = !txt;
@@ -51,7 +62,14 @@ export async function demarrerSaisie(contexte) {
   ctx.carte.on('click', surClicCarte);
   afficherPropriete();
   await dessinerElements();
-  if (!ctx.meta.propriete) ouvrirChoixPropriete();
+  if (!ctx.meta.propriete) {
+    ouvrirChoixPropriete(ctx.meta.candidats);
+  } else if (ctx.meta.proprieteDetectee) {
+    const p = proprieteDe(ctx.meta.propriete);
+    avis(`Propriété détectée : ${p ? `${p.libelle} (${p.code})` : ctx.meta.propriete}. Touchez la pastille en haut pour changer.`);
+    ctx.meta.proprieteDetectee = false;
+    await majCarte(ctx.meta);
+  }
 }
 
 export function arreterSaisie() {
@@ -60,6 +78,7 @@ export function arreterSaisie() {
   fermerFiche();
   $('panneau-liste').hidden = true;
   $('choix-propriete').hidden = true;
+  $('avis').hidden = true;
   ctx = couche = null;
 }
 
@@ -122,8 +141,15 @@ function afficherPropriete() {
   $('bouton-propriete').classList.toggle('manque', !p);
 }
 
-function ouvrirChoixPropriete() {
+// candidats : codes trouvés dans le nom du fichier; la liste se limite à eux tant qu'on ne cherche pas.
+let candidats = null;
+
+function ouvrirChoixPropriete(codes = null) {
+  candidats = codes && codes.length ? codes : null;
   $('propriete-recherche').value = '';
+  $('propriete-recherche').placeholder = candidats
+    ? 'Rechercher une autre propriété'
+    : 'Rechercher un nom ou un code';
   filtrerProprietes();
   $('choix-propriete').hidden = false;
 }
@@ -136,6 +162,7 @@ function filtrerProprietes() {
   for (const p of LISTES.proprietes) {
     const texte = `${p.libelle} ${p.code}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     if (q && !texte.includes(q)) continue;
+    if (!q && candidats && !candidats.includes(p.code)) continue;
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.innerHTML = '<span class="nom"></span><span class="details"></span>';
@@ -144,6 +171,8 @@ function filtrerProprietes() {
     if (p.code === ctx.meta.propriete) b.classList.add('choisi');
     b.onclick = async () => {
       ctx.meta.propriete = p.code;
+      ctx.meta.candidats = null;
+      ctx.meta.proprieteDetectee = false;
       await majCarte(ctx.meta);
       afficherPropriete();
       $('choix-propriete').hidden = true;
@@ -154,7 +183,7 @@ function filtrerProprietes() {
 }
 
 $('propriete-recherche').addEventListener('input', filtrerProprietes);
-$('bouton-propriete').onclick = ouvrirChoixPropriete;
+$('bouton-propriete').onclick = () => ouvrirChoixPropriete();
 $('propriete-fermer').onclick = () => { $('choix-propriete').hidden = true; };
 
 /* ---------------- Tracé d'un nouvel élément ---------------- */

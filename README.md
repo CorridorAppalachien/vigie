@@ -26,8 +26,9 @@ polygones** avec une fiche et des photos, puis on **envoie** le tout au Corridor
 
 ## Sur le terrain
 
-À l’ouverture d’une carte, choisir la **propriété** (une seule fois par carte; modifiable avec la
-pastille en haut à droite).
+**Propriété** : si le nom du PDF contient un code de propriété (ex. `TARJ_suivi_2026.pdf`), elle est
+choisie automatiquement; sinon, on la choisit à la première ouverture de la carte. Elle se change
+avec la pastille en haut à droite.
 
 - Point bleu : votre position; cercle : précision GPS; cône : direction du téléphone.
   Le bouton ◎ recentre la carte sur vous.
