@@ -66,7 +66,7 @@ export async function demarrerSaisie(contexte) {
     ouvrirChoixPropriete(ctx.meta.candidats);
   } else if (ctx.meta.proprieteDetectee) {
     const p = proprieteDe(ctx.meta.propriete);
-    avis(`Propriété détectée : ${p ? `${p.libelle} (${p.code})` : ctx.meta.propriete}. Touchez la pastille en haut pour changer.`);
+    avis(`Propriété détectée : ${p ? `${p.libelle} (${p.code})` : ctx.meta.propriete}. Touchez la pastille en haut pour changer.`, 15000);
     ctx.meta.proprieteDetectee = false;
     await majCarte(ctx.meta);
   }
