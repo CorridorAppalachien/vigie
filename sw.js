@@ -1,7 +1,8 @@
 // Garde l'application dans le téléphone pour l'utiliser hors ligne.
 // Réseau d'abord (versions à jour quand il y a du signal), sinon la copie gardée.
 // Nom de cache distinct de la version stable (même adresse GitHub Pages possible).
-const CACHE = 'vigie-v4';
+// Le numéro de version est affiché en bas de l'accueil (« V 0.5 ») : l'augmenter à chaque mise en ligne.
+const CACHE = 'vigie-v0.5';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'geo.js', 'manifest.webmanifest',
   'stockage.js', 'saisie.js', 'envoi.js', 'zip.js', 'listes.js',

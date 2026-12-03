@@ -93,8 +93,8 @@ en `text/javascript` (par exemple `npx http-server -p 8766`), puis ouvrir
 `http://localhost:8766/?pdf=chemin/carte.pdf&sim=45.2325,-72.2635`
 (`pdf` : un PDF servi par le même serveur, ajouté à la liste; `sim` : position GPS simulée).
 
-**Mise à jour** : remplacer les fichiers dans ce dépôt, et changer le nom de cache dans `sw.js`
-(`vigie-v1` → `vigie-v2`…) pour que les téléphones prennent la nouvelle version à leur prochaine
-ouverture avec du réseau.
+**Mise à jour** : remplacer les fichiers dans ce dépôt, et augmenter la version dans le nom de cache
+de `sw.js` (`vigie-v0.5` → `vigie-v0.6`…) pour que les téléphones prennent la nouvelle version à leur
+prochaine ouverture avec du réseau. Ce numéro s’affiche en bas de l’accueil (« V 0.5 »).
 
 Ne pas verser de cartes PDF réelles dans ce dépôt public.
