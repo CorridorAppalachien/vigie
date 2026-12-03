@@ -1,0 +1,99 @@
+# Vigie – Corridor appalachien
+
+**Version d’essai.** Application web pour noter des observations sur le terrain à partir d’une
+carte PDF géoréférencée : on voit sa position GPS sur la carte, on y place des **points, lignes et
+polygones** avec une fiche et des photos, puis on **envoie** le tout au Corridor appalachien.
+
+👉 **https://corridorappalachien.github.io/vigie/**
+
+- Fonctionne **hors ligne** une fois installée (pas besoin de réseau en forêt).
+- Les cartes et les données **restent dans le téléphone** jusqu’à ce que vous les envoyiez.
+  Rien n’est transmis automatiquement, aucun compte n’est nécessaire.
+- Android (Chrome) et iPhone (Safari, iOS 17.4 ou plus récent).
+
+## Installation
+
+1. Ouvrir l’adresse ci-dessus :
+   - **Android** : dans Chrome, toucher *Installer l’application* (ou menu ⋮ → *Installer l’application*);
+   - **iPhone** : dans Safari, bouton Partager → *Sur l’écran d’accueil*.
+2. Ouvrir Vigie **à partir de son icône**, une première fois avec du réseau.
+   Sur iPhone, c’est important : Safari efface les données d’un site non visité depuis 7 jours,
+   mais pas celles d’une application de l’écran d’accueil.
+3. *Ajouter une carte PDF* : choisir un PDF géoréférencé (exporté d’ArcGIS Pro avec le
+   géoréférencement), reçu par courriel, dans Drive, Fichiers, etc.
+4. À la première ouverture d’une carte, autoriser la **localisation**
+   (et, sur iPhone, l’accès « mouvement et orientation » pour la boussole).
+
+## Sur le terrain
+
+À l’ouverture d’une carte, choisir la **propriété** (une seule fois par carte; modifiable avec la
+pastille en haut à droite).
+
+- Point bleu : votre position; cercle : précision GPS; cône : direction du téléphone.
+  Le bouton ◎ recentre la carte sur vous.
+- **Point** : toucher la carte à l’endroit voulu, ou *À ma position*.
+- **Ligne** / **Polygone** : toucher la carte pour chaque sommet, ou *Sommet à ma position* en marchant.
+  ↶ retire le dernier sommet; *Terminer* ouvre la fiche.
+- **Fiche** : catégorie (et sous-catégorie), observateurs, date, identifiant (heure), code de suivi,
+  commentaire et **1 à 5 photos**. Selon l’espèce, le nombre d’individus ou la taille de la colonie
+  est demandé. Les photos sont réduites automatiquement (moins de 1 Mo chacune).
+- **Liste** : tous les éléments de la carte. Toucher un élément (dans la liste ou sur la carte) pour
+  modifier sa fiche, *Modifier la forme sur la carte* (glisser les sommets) ou *Supprimer*.
+
+En **orange** : à envoyer. En **violet** : déjà envoyé.
+
+## Envoyer au Corridor
+
+Sur l’écran d’accueil : **Préparer l’envoi au Corridor**, puis **Partager le fichier**.
+
+- **iPhone** : le menu Partager s’ouvre (courriel, Drive, etc.).
+- **Android** : le fichier est enregistré dans **Téléchargements**; le joindre à un courriel
+  ou le déposer dans Drive.
+- Les éléments sont ensuite marqués « envoyé ». Un élément modifié après coup redevient « à envoyer » :
+  le renvoyer ne crée pas de doublon.
+- Au-delà d’environ 20 Mo (beaucoup de photos), passer par Drive plutôt que par courriel.
+- *Tout renvoyer* refait un fichier avec tous les éléments, déjà envoyés ou non.
+
+## Fichier envoyé
+
+```
+GAP_<code de propriété>_<date>_<heure>.zip
+├── points.geojson
+├── lignes.geojson
+├── polygones.geojson
+└── photos/<identifiant>.jpg
+```
+
+GeoJSON en WGS 84, un fichier par type de géométrie (lisible dans ArcGIS Pro avec *JSON To Features*,
+QGIS, etc.). Champs : `id_app` (identifiant unique de l’élément), `date_obs`, `observateurs`,
+`propriete`, `code_projet`, `organisme`, `identifiant`, `categorie`, `sous_categorie`, `nombre_indiv`,
+`longueur_m`, `largeur_m`, `id_suivi`, `commentaire`, `photos` (identifiants des photos, séparés par
+des virgules) et, pour les points, `ESRIGNSS_H_RMS` (précision GPS en mètres, vide si le point a été
+placé à la main).
+
+## Pour les développeurs
+
+Application statique (HTML, CSS, JavaScript en modules), sans étape de compilation.
+
+| Fichier | Rôle |
+|---|---|
+| `index.html`, `style.css` | pages et mise en forme |
+| `app.js` | accueil, affichage du PDF, GPS, boussole, installation, envoi |
+| `saisie.js` | tracé, fiche, liste, modification de forme |
+| `envoi.js`, `zip.js` | GeoJSON et fichier .zip (écrit sans librairie) |
+| `stockage.js` | stockage dans le téléphone (IndexedDB) |
+| `geo.js` | lecture du géoréférencement du PDF (ISO 32000, `/VP` → `/Measure /GEO`), conversions lat/long ↔ carte |
+| `listes.js` | listes du formulaire (catégories, propriétés), générées à partir des listes GAP |
+| `sw.js`, `manifest.webmanifest` | fonctionnement hors ligne et installation |
+| `lib/` | pdf.js 4.10.38, pdf-lib 1.17.1, proj4 2.15.0, Leaflet 1.9.4 |
+
+**Essai sur un poste** : servir le dossier avec un serveur web local qui envoie les fichiers `.mjs`
+en `text/javascript` (par exemple `npx http-server -p 8766`), puis ouvrir
+`http://localhost:8766/?pdf=chemin/carte.pdf&sim=45.2325,-72.2635`
+(`pdf` : un PDF servi par le même serveur, ajouté à la liste; `sim` : position GPS simulée).
+
+**Mise à jour** : remplacer les fichiers dans ce dépôt, et changer le nom de cache dans `sw.js`
+(`vigie-v1` → `vigie-v2`…) pour que les téléphones prennent la nouvelle version à leur prochaine
+ouverture avec du réseau.
+
+Ne pas verser de cartes PDF réelles dans ce dépôt public.
