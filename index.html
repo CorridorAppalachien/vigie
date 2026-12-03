@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#7a4a0e">
+  <title>Vigie (essai) – Corridor appalachien</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icones/icone-192.png">
+  <!-- iPhone : écran d'accueil -->
+  <link rel="apple-touch-icon" href="icones/icone-192.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Vigie">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="stylesheet" href="lib/leaflet.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="lib/pdf-lib.min.js"></script>
+  <script src="lib/proj4.js"></script>
+  <script src="lib/leaflet.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <section id="accueil">
+    <header class="entete">
+      <img src="icones/logo.png" alt="Corridor appalachien" class="logo">
+      <h1>Vigie <span class="etiquette-essai">version d’essai</span></h1>
+    </header>
+    <main>
+      <div id="installer-ios" class="installer" hidden>
+        <p>
+          <strong>Installez l’application</strong> pour l’utiliser hors ligne et garder vos données :
+          touchez <span class="icone-partager" aria-label="Partager"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M8 10H5v11h14V10h-3"/></svg></span>
+          puis <strong>« Sur l’écran d’accueil »</strong>.
+        </p>
+        <button id="fermer-installer" class="fermer" aria-label="Masquer ce message">✕</button>
+      </div>
+      <button id="installer-android" class="bouton-installer" hidden>Installer l’application</button>
+
+      <div id="envoi" class="envoi" hidden>
+        <p id="envoi-resume"></p>
+        <button id="envoyer" class="bouton-principal">Envoyer au Corridor</button>
+        <button id="renvoyer-tout" class="lien">Tout renvoyer (y compris ce qui a déjà été envoyé)</button>
+        <p id="envoi-message" class="message" hidden></p>
+      </div>
+
+      <label class="bouton-principal secondaire">
+        Ajouter une carte PDF
+        <input type="file" id="fichier" accept="application/pdf,.pdf" multiple hidden>
+      </label>
+      <p id="message" class="message" hidden></p>
+      <ul id="liste" class="liste"></ul>
+      <p id="vide" class="vide">Aucune carte pour l’instant. Ajoutez un PDF géoréférencé exporté d’ArcGIS Pro.</p>
+      <details class="reglages">
+        <summary>Réglages</summary>
+        <label>Déclinaison magnétique (°, ouest négatif)
+          <input type="number" id="declinaison" step="0.5" inputmode="decimal">
+        </label>
+        <p class="aide">Corrige la boussole du téléphone vers le nord vrai. Sud du Québec : environ −14 à −15°.</p>
+      </details>
+    </main>
+    <footer class="pied">Les cartes et les données restent dans ce téléphone jusqu’à ce que vous les envoyiez.</footer>
+  </section>
+
+  <section id="vue-carte" hidden>
+    <div id="carte"></div>
+    <div class="barre-haut">
+      <button id="retour" class="rond" aria-label="Retour à la liste">‹</button>
+      <span id="titre-carte"></span>
+      <button id="bouton-propriete" class="pastille" aria-label="Changer la propriété"></button>
+    </div>
+
+    <div id="bandeau-trace" class="bandeau-trace" hidden>
+      <p id="trace-consigne"></p>
+      <div class="boutons-trace">
+        <button id="trace-gps">À ma position</button>
+        <button id="trace-retirer" aria-label="Retirer le dernier sommet">↶</button>
+        <button id="trace-terminer" class="fort">Terminer</button>
+        <button id="trace-annuler">Annuler</button>
+      </div>
+    </div>
+
+    <div id="etat" class="etat"></div>
+    <button id="recentrer" class="rond recentrer" aria-label="Me recentrer">◎</button>
+    <nav id="outils" class="outils">
+      <button data-outil="point"><span class="pictogramme">●</span>Point</button>
+      <button data-outil="ligne"><span class="pictogramme">╱</span>Ligne</button>
+      <button data-outil="polygone"><span class="pictogramme">⬠</span>Polygone</button>
+      <button id="ouvrir-liste"><span class="pictogramme">☰</span>Liste</button>
+    </nav>
+
+    <div id="panneau-liste" class="panneau" hidden>
+      <div class="panneau-tete">
+        <strong>Éléments de cette carte</strong>
+        <button id="fermer-liste" class="fermer" aria-label="Fermer">✕</button>
+      </div>
+      <ul id="liste-elements" class="liste-elements"></ul>
+      <p id="liste-vide" class="vide">Aucun élément sur cette carte.</p>
+    </div>
+
+    <div id="chargement" class="chargement" hidden>Préparation de la carte…</div>
+  </section>
+
+  <!-- Fiche d'un élément (champs du pilote GAP) -->
+  <section id="fiche" class="ecran" hidden>
+    <header class="ecran-tete">
+      <button id="fiche-annuler" class="rond" aria-label="Annuler">‹</button>
+      <strong id="fiche-titre">Nouveau point</strong>
+    </header>
+    <form id="formulaire" class="formulaire" novalidate>
+      <p class="contexte" id="fiche-contexte"></p>
+
+      <label>Catégorie *
+        <select id="f-categorie" required></select>
+      </label>
+      <label id="bloc-sous" hidden>Sous-catégorie
+        <select id="f-sous"></select>
+      </label>
+      <label id="bloc-nombre" hidden>Nombre d’individus *
+        <input type="number" id="f-nombre" min="1" step="1" inputmode="numeric">
+      </label>
+      <div id="bloc-dimensions" class="deux" hidden>
+        <label>Longueur colonie (m) *
+          <input type="number" id="f-longueur" min="0" step="0.1" inputmode="decimal">
+        </label>
+        <label>Largeur colonie (m) *
+          <input type="number" id="f-largeur" min="0" step="0.1" inputmode="decimal">
+        </label>
+      </div>
+
+      <label>Observateurs *
+        <input type="text" id="f-observateurs" maxlength="255" autocomplete="name" placeholder="Prénom Nom">
+      </label>
+      <div class="deux">
+        <label>Date *
+          <input type="date" id="f-date">
+        </label>
+        <label>Identifiant (heure) *
+          <input type="text" id="f-identifiant" maxlength="50" inputmode="numeric">
+        </label>
+      </div>
+      <label>Code de suivi
+        <input type="text" id="f-suivi" maxlength="8" autocapitalize="characters" placeholder="ex. DC06">
+      </label>
+      <label>Commentaire
+        <textarea id="f-commentaire" maxlength="500" rows="3"></textarea>
+      </label>
+
+      <div class="photos">
+        <span>Photos * (1 à 5)</span>
+        <div id="vignettes" class="vignettes"></div>
+        <label class="bouton-photo">
+          + Ajouter une photo
+          <input type="file" id="f-photo" accept="image/*" multiple hidden>
+        </label>
+      </div>
+
+      <p id="fiche-erreur" class="message erreur" hidden></p>
+
+      <div class="actions-fiche">
+        <button type="submit" class="bouton-principal">Enregistrer</button>
+        <button type="button" id="fiche-forme" class="bouton-secondaire" hidden>Modifier la forme sur la carte</button>
+        <button type="button" id="fiche-supprimer" class="bouton-danger" hidden>Supprimer</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Choix de la propriété (une fois par carte) -->
+  <section id="choix-propriete" class="ecran" hidden>
+    <header class="ecran-tete">
+      <button id="propriete-fermer" class="rond" aria-label="Fermer">‹</button>
+      <strong>Propriété de cette carte</strong>
+    </header>
+    <div class="formulaire">
+      <input type="search" id="propriete-recherche" placeholder="Rechercher un nom ou un code">
+      <ul id="propriete-liste" class="choix"></ul>
+    </div>
+  </section>
+</body>
+</html>
