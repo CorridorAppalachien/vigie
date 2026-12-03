@@ -10,10 +10,10 @@
 // ⚠ À CHAQUE MISE EN LIGNE, AUGMENTER LE NUMÉRO (sinon les téléphones ne voient pas le changement).
 //   Il s'affiche en bas de l'accueil (« V 0.6 »). Tout nouveau fichier doit aussi être ajouté à FICHIERS.
 // Nom de cache distinct de la version stable (même adresse GitHub Pages possible).
-const CACHE = 'vigie-v0.6';
+const CACHE = 'vigie-v0.7';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'geo.js', 'manifest.webmanifest',
-  'stockage.js', 'saisie.js', 'envoi.js', 'zip.js', 'listes.js',
+  'stockage.js', 'saisie.js', 'visite.js', 'envoi.js', 'zip.js', 'listes.js',
   'icones/logo.png', 'icones/icone-192.png', 'icones/icone-512.png',
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/proj4.js', 'lib/pdf-lib.min.js',
   'lib/pdf.min.mjs', 'lib/pdf.worker.min.mjs',

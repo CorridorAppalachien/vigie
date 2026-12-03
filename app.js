@@ -1,7 +1,8 @@
 import * as pdfjsLib from './lib/pdf.min.mjs';
 import { lireGeoref, creerTransformation } from './geo.js';
 import { listerCartes, lireCarte, lireFichier, ajouterCarte, supprimerCarte, listerElements } from './stockage.js';
-import { demarrerSaisie, arreterSaisie } from './saisie.js';
+import { demarrerSaisie, arreterSaisie, rafraichirSaisie } from './saisie.js';
+import { demarrerVisite, quitterVisite, positionVisite, pauseVisite } from './visite.js';
 import { preparerEnvoi, partager, marquerEnvoyes, LIMITE_COURRIEL } from './envoi.js';
 import { LISTES } from './listes.js';
 
@@ -26,7 +27,9 @@ async function afficherListe() {
   ul.replaceChildren();
   $('vide').hidden = cartes.length > 0;
   for (const c of cartes) {
-    const siens = elements.filter((e) => e.carte === c.id);
+    const tous = elements.filter((e) => e.carte === c.id);
+    const enCours = tous.some((e) => e.en_cours);
+    const siens = tous.filter((e) => !e.en_cours);
     const nouveaux = siens.filter((e) => !e.envoye).length;
     const li = document.createElement('li');
     const ouvrir = document.createElement('button');
@@ -37,7 +40,8 @@ async function afficherListe() {
       (c.propriete ? c.propriete + ' · ' : '') +
       `${siens.length} élément${siens.length > 1 ? 's' : ''}` +
       (nouveaux ? ` (${nouveaux} à envoyer)` : '') +
-      ` · ${taille(c.taille)}`;
+      ` · ${taille(c.taille)}` +
+      (enCours ? ' · tracé de visite en cours (reprend à l’ouverture)' : '');
     ouvrir.onclick = () => ouvrirCarteEnregistree(c);
     const suppr = document.createElement('button');
     suppr.className = 'supprimer';
@@ -52,7 +56,7 @@ async function afficherListe() {
     li.append(ouvrir, suppr);
     ul.append(li);
   }
-  afficherEnvoi(elements);
+  afficherEnvoi(elements.filter((e) => !e.en_cours)); // un tracé en cours ne part pas
 }
 
 // Codes de propriété GAP présents dans le nom du fichier, comme mots entiers
@@ -222,6 +226,7 @@ async function ouvrirCarte(octets, meta) {
       $('outils').hidden = false;
       demarrerPosition();
       await demarrerSaisie({ carte, trans, meta, position: () => derniere, etat });
+      await demarrerVisite({ carte, trans, meta, position: () => derniere, etat, rafraichir: rafraichirSaisie });
     }
     demarrerBoussole();
     garderEcranAllume();
@@ -234,6 +239,7 @@ async function ouvrirCarte(octets, meta) {
 }
 
 function fermerCarte() {
+  quitterVisite();
   arreterSaisie();
   if (idSuivi !== null) navigator.geolocation.clearWatch(idSuivi);
   clearInterval(simulation);
@@ -270,10 +276,13 @@ let simulation = null;
 
 function demarrerPosition() {
   etat('Recherche du signal GPS…');
-  const sim = new URLSearchParams(location.search).get('sim'); // essai : ?sim=lat,lon[,précision]
+  // essai : ?sim=lat,lon[,précision[,vitesse m/s vers l'est]]
+  const sim = new URLSearchParams(location.search).get('sim');
   if (sim) {
-    const [lat, lon, prec] = sim.split(',').map(Number);
-    const envoyer = () => placerPosition({ lat, lon, precision: prec || 5, cap: null });
+    const [lat, lon, prec, vitesse] = sim.split(',').map(Number);
+    let k = 0;
+    const pas = ((vitesse || 0) * 2) / (111320 * Math.cos((lat * Math.PI) / 180)); // degrés de longitude aux 2 s
+    const envoyer = () => placerPosition({ lat, lon: lon + pas * k++, precision: prec || 5, cap: null });
     envoyer();
     simulation = setInterval(envoyer, 2000);
     return;
@@ -292,6 +301,7 @@ function demarrerPosition() {
 function placerPosition(pos) {
   if (!carte || !trans) return;
   derniere = pos;
+  positionVisite(pos);
   const r = trans.localiser(pos.lat, pos.lon);
   derniere.r = r;
   const ll = L.latLng(-r.py, r.px);
@@ -368,7 +378,11 @@ async function garderEcranAllume() {
     if ('wakeLock' in navigator && !document.hidden) verrouEcran = await navigator.wakeLock.request('screen');
   } catch { /* refusé : sans conséquence */ }
 }
-document.addEventListener('visibilitychange', () => { if (carte && !document.hidden) garderEcranAllume(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseVisite(); // plus de GPS en arrière-plan : le tracé est en pause
+  else if (carte) garderEcranAllume();
+});
+window.addEventListener('pagehide', pauseVisite);
 
 /* ---------------- Installation sur l'écran d'accueil ---------------- */
 

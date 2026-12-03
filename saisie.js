@@ -40,7 +40,7 @@ const libelleElement = (el) => {
 
 // Avis temporaire sous la barre du haut (l'état GPS, lui, se met à jour sans arrêt).
 let minuterieAvis = null;
-function avis(txt, duree = 7000) {
+export function avis(txt, duree = 7000) {
   const el = $('avis');
   el.textContent = txt;
   el.hidden = false;
@@ -95,12 +95,22 @@ export function arreterSaisie() {
 
 /* ---------------- Affichage des éléments ---------------- */
 
+export const rafraichirSaisie = () => dessinerElements();
+
 async function dessinerElements() {
   if (!ctx) return;
   couche.clearLayers();
   const els = await elementsDeCarte(ctx.meta.id);
   for (const el of els) {
     const classe = 'element ' + (el.envoye ? 'envoye' : 'a-envoyer');
+    if (el.type === 'visite') {
+      // Tracé de visite : non touchable (la carte reste libre pour la saisie). Celui en cours est dessiné par visite.js.
+      if (el.en_cours) continue;
+      for (const s of el.segments) {
+        if (s.length > 1) couche.addLayer(L.polyline(s.map(versCarte), { className: classe + ' visite', weight: 3, interactive: false }));
+      }
+      continue;
+    }
     let calque;
     if (el.type === 'point') calque = L.circleMarker(versCarte(el.coords[0]), { radius: 8, className: classe });
     else if (el.type === 'ligne') calque = L.polyline(el.coords.map(versCarte), { className: classe + ' ligne', weight: 5 });
@@ -121,6 +131,7 @@ function remplirListe(els) {
   $('liste-vide').hidden = els.length > 0;
   els.sort((a, b) => b.cree - a.cree);
   for (const el of els) {
+    if (el.type === 'visite') { ul.append(ligneVisite(el)); continue; }
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.innerHTML = '<span class="type"></span><span class="texte"><span class="nom"></span><span class="details"></span></span>';
@@ -141,7 +152,41 @@ function remplirListe(els) {
   }
 }
 
-$('ouvrir-liste').onclick = () => { $('panneau-liste').hidden = !$('panneau-liste').hidden; };
+// Tracé de visite dans la liste : toucher → cadrer la carte dessus; ✕ → supprimer.
+function ligneVisite(el) {
+  const a = el.attributs;
+  const hm = (ms) => { const d = new Date(ms); return `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
+  const km = a.distance_m >= 1000 ? (a.distance_m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(a.distance_m) + ' m';
+  const li = document.createElement('li');
+  li.className = 'avec-supprimer';
+  const b = document.createElement('button');
+  b.innerHTML = '<span class="type visite">〰</span><span class="texte"><span class="nom">Tracé de visite</span><span class="details"></span></span>';
+  b.querySelector('.details').textContent =
+    `${a.date_obs} · ${hm(a.debut)} à ${hm(a.fin)} · ${km}` +
+    (el.en_cours ? ' · en cours' : el.envoye ? ' · envoyé ✓' : ' · à envoyer');
+  b.onclick = () => {
+    const ll = el.segments.flat().map(versCarte);
+    if (!ll.length) return;
+    $('panneau-liste').hidden = true;
+    ctx.carte.fitBounds(L.latLngBounds(ll), { maxZoom: 1 });
+  };
+  li.append(b);
+  if (!el.en_cours) {
+    const x = document.createElement('button');
+    x.className = 'supprimer';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', 'Supprimer ce tracé de visite');
+    x.onclick = async () => {
+      if (!confirm(`Supprimer le tracé de visite du ${a.date_obs} (${km}) de ce téléphone?`)) return;
+      await supprimerElement(el);
+      await dessinerElements();
+    };
+    li.append(x);
+  }
+  return li;
+}
+
+$('ouvrir-liste').onclick =() => { $('panneau-liste').hidden = !$('panneau-liste').hidden; };
 $('fermer-liste').onclick = () => { $('panneau-liste').hidden = true; };
 
 /* ---------------- Propriété de la carte ---------------- */
@@ -203,9 +248,17 @@ document.querySelectorAll('#outils [data-outil]').forEach((b) => {
   b.onclick = () => commencerTrace(b.dataset.outil);
 });
 
+// Propriété de la carte, ou null après avoir ouvert le choix de propriété.
+export function proprieteChoisie() {
+  if (!ctx) return null;
+  const p = proprieteDe(ctx.meta.propriete);
+  if (!p) ouvrirChoixPropriete();
+  return p || null;
+}
+
 function commencerTrace(type) {
   if (!ctx) return;
-  if (!proprieteDe(ctx.meta.propriete)) { ouvrirChoixPropriete(); return; }
+  if (!proprieteChoisie()) return;
   annulerTrace();
   $('panneau-liste').hidden = true;
   trace = { type, sommets: [], precision: null, calque: L.layerGroup().addTo(ctx.carte) };

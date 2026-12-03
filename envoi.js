@@ -3,7 +3,8 @@
 import { listerElements, lirePhoto, marquerEnvoyes } from './stockage.js';
 import { creerZip } from './zip.js';
 
-const FICHIERS = { point: 'points.geojson', ligne: 'lignes.geojson', polygone: 'polygones.geojson' };
+//   + traces.geojson : tracés de visite (MultiLineString, un segment par portion enregistrée sans interruption)
+const FICHIERS = { point: 'points.geojson', ligne: 'lignes.geojson', polygone: 'polygones.geojson', visite: 'traces.geojson' };
 const LIMITE_COURRIEL = 20 * 1024 * 1024;
 const arrondir = ([lat, lon]) => [Math.round(lon * 1e7) / 1e7, Math.round(lat * 1e7) / 1e7];
 
@@ -14,7 +15,36 @@ function geometrie(el) {
   return { type: 'Polygon', coordinates: [[...c, c[0]]] };
 }
 
+// Date et heure locales, sans fuseau : « 2026-12-03T10:15:00 »
+const dateHeure = (ms) => {
+  const d = new Date(ms), z = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}:${z(d.getSeconds())}`;
+};
+
+function entiteVisite(el) {
+  const a = el.attributs;
+  const segments = el.segments.filter((s) => s.length > 1).map((s) => s.map(arrondir));
+  if (!segments.length) return null;
+  return {
+    type: 'Feature',
+    geometry: { type: 'MultiLineString', coordinates: segments },
+    properties: {
+      id_app: el.id_app,
+      date_obs: a.date_obs,
+      observateurs: a.observateurs,
+      propriete: a.propriete,
+      code_projet: a.code_projet,
+      organisme: a.organisme,
+      debut: dateHeure(a.debut),
+      fin: dateHeure(a.fin),
+      distance_m: Math.round(a.distance_m),
+      nb_positions: a.nb_positions,
+    },
+  };
+}
+
 function entite(el) {
+  if (el.type === 'visite') return entiteVisite(el);
   const a = el.attributs;
   const proprietes = {
     id_app: el.id_app,
@@ -43,16 +73,17 @@ export async function compterAEnvoyer() {
 }
 
 export async function preparerEnvoi(tous = false) {
-  const els = (await listerElements()).filter((e) => tous || !e.envoye);
+  // Un tracé de visite en cours ne part pas : il partira une fois arrêté.
+  const els = (await listerElements()).filter((e) => !e.en_cours && (tous || !e.envoye));
   if (!els.length) return null;
 
   const fichiers = [];
-  for (const type of ['point', 'ligne', 'polygone']) {
-    const choix = els.filter((e) => e.type === type);
+  for (const type of ['point', 'ligne', 'polygone', 'visite']) {
+    const choix = els.filter((e) => e.type === type).map(entite).filter(Boolean);
     if (!choix.length) continue;
     fichiers.push({
       nom: FICHIERS[type],
-      donnees: JSON.stringify({ type: 'FeatureCollection', features: choix.map(entite) }, null, 1),
+      donnees: JSON.stringify({ type: 'FeatureCollection', features: choix }, null, 1),
     });
   }
   for (const el of els) {

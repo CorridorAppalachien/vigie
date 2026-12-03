@@ -45,6 +45,18 @@ avec la pastille en haut à droite.
 
 En **orange** : à envoyer. En **violet** : déjà envoyé.
 
+**Tracé de visite** (facultatif) : le bouton *Tracé de visite* enregistre le chemin parcouru jusqu’à
+*Arrêter*. Pendant ce temps, on prend des points, lignes et polygones comme d’habitude.
+- Gardez Vigie **ouverte à l’écran** : une application web ne reçoit plus le GPS quand l’écran
+  s’éteint ou qu’on passe à une autre application. Vigie empêche l’écran de se mettre en veille
+  (prévoir 10 à 20 % de batterie par heure).
+- Une interruption (appareil photo, écran éteint) met le tracé en pause; il reprend au retour.
+  S’il y a eu déplacement entre-temps, cette portion reste un trou, sans ligne droite inventée.
+- Le tracé est enregistré au fur et à mesure. En quittant la carte, il reste en cours et reprend
+  à la prochaine ouverture de la même carte.
+- Un tracé en cours n’est pas envoyé : il part avec l’envoi qui suit son arrêt.
+  Dans la *Liste*, ✕ le supprime.
+
 ## Envoyer au Corridor
 
 Sur l’écran d’accueil : **Préparer l’envoi au Corridor**, puis **Partager le fichier**.
@@ -64,6 +76,7 @@ GAP_<code de propriété>_<date>_<heure>.zip
 ├── points.geojson
 ├── lignes.geojson
 ├── polygones.geojson
+├── traces.geojson       (tracés de visite, s’il y en a)
 └── photos/<identifiant>.jpg
 ```
 
@@ -74,6 +87,11 @@ QGIS, etc.). Champs : `id_app` (identifiant unique de l’élément), `date_obs`
 des virgules) et, pour les points, `ESRIGNSS_H_RMS` (précision GPS en mètres, vide si le point a été
 placé à la main).
 
+`traces.geojson` : une entité *MultiLineString* par tracé de visite (une partie par portion enregistrée
+sans interruption). Champs : `id_app`, `date_obs`, `observateurs`, `propriete`, `code_projet`,
+`organisme`, `debut` et `fin` (heure locale du téléphone, `AAAA-MM-JJTHH:MM:SS`), `distance_m`,
+`nb_positions`.
+
 ## Pour les développeurs
 
 Application statique (HTML, CSS, JavaScript en modules), sans étape de compilation.
@@ -83,6 +101,7 @@ Application statique (HTML, CSS, JavaScript en modules), sans étape de compilat
 | `index.html`, `style.css` | pages et mise en forme |
 | `app.js` | accueil, affichage du PDF, GPS, boussole, installation, envoi |
 | `saisie.js` | tracé, fiche, liste, modification de forme |
+| `visite.js` | tracé de visite (chemin parcouru) |
 | `envoi.js`, `zip.js` | GeoJSON et fichier .zip (écrit sans librairie) |
 | `stockage.js` | stockage dans le téléphone (IndexedDB) |
 | `geo.js` | lecture du géoréférencement du PDF (ISO 32000, `/VP` → `/Measure /GEO`), conversions lat/long ↔ carte |
@@ -93,13 +112,14 @@ Application statique (HTML, CSS, JavaScript en modules), sans étape de compilat
 **Essai sur un poste** : servir le dossier avec un serveur web local qui envoie les fichiers `.mjs`
 en `text/javascript` (par exemple `npx http-server -p 8766`), puis ouvrir
 `http://localhost:8766/?pdf=chemin/carte.pdf&sim=45.2325,-72.2635`
-(`pdf` : un PDF servi par le même serveur, ajouté à la liste; `sim` : position GPS simulée).
+(`pdf` : un PDF servi par le même serveur, ajouté à la liste; `sim` : position GPS simulée,
+`lat,lon,précision,vitesse` — avec une vitesse en m/s, la position avance vers l’est).
 
 **Mise à jour** : remplacer les fichiers dans ce dépôt **et toujours augmenter la version** dans
-`sw.js` (`vigie-v0.6` → `vigie-v0.7`…). Sans ce changement, les téléphones gardent l’ancienne version.
+`sw.js` (`vigie-v0.7` → `vigie-v0.8`…). Sans ce changement, les téléphones gardent l’ancienne version.
 Le téléphone télécharge alors toute la nouvelle version en arrière-plan et ne l’utilise qu’une fois
 complète (jamais de mélange d’ancien et de nouveau, même avec un signal faible); elle s’affiche à
-l’ouverture suivante. Le numéro apparaît en bas de l’accueil (« V 0.6 »). Un nouveau fichier doit
+l’ouverture suivante. Le numéro apparaît en bas de l’accueil (« V 0.7 »). Un nouveau fichier doit
 aussi être ajouté à la liste `FICHIERS` de `sw.js`.
 
 Ne pas verser de cartes PDF réelles dans ce dépôt public.

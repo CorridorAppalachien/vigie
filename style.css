@@ -148,6 +148,23 @@ path.ligne { fill: none !important; } /* une ligne n'a jamais de remplissage (se
 path.sommet-trace { stroke: #fff; stroke-width: 2; fill: #d81b60; fill-opacity: 1; }
 .poignee { width: 26px; height: 26px; border-radius: 50%; background: #d81b60; border: 3px solid #fff; box-shadow: 0 1px 4px #0006; }
 
+/* Tracé de visite */
+.bouton-visite {
+  position: absolute; right: 14px; z-index: 1000; bottom: calc(142px + env(safe-area-inset-bottom));
+  display: flex; align-items: center; gap: 8px; border: 0; border-radius: 22px; padding: 10px 14px;
+  background: #fff; color: #0b5c73; font-weight: 600; font-size: .85rem; box-shadow: 0 1px 4px #0004;
+}
+.bouton-visite .voyant { width: 12px; height: 12px; border-radius: 50%; background: #0b5c73; }
+.bouton-visite.actif { background: #b3261e; color: #fff; }
+.bouton-visite.actif .voyant { background: #fff; border-radius: 2px; animation: clignote 1.2s infinite; }
+@keyframes clignote { 50% { opacity: .3; } }
+#vue-carte:has(.bandeau-trace:not([hidden])) .bouton-visite { bottom: calc(196px + env(safe-area-inset-bottom)); }
+/* Pointillé cyan : visible sur la forêt comme sur le blanc, distinct des lignes saisies (orange) */
+path.visite { fill: none !important; stroke-dasharray: 1 9; stroke-linecap: round; stroke-width: 6; }
+path.visite.en-cours { stroke: #00d0f0; stroke-opacity: 1; }
+path.visite.a-envoyer { stroke: #00d0f0; stroke-opacity: .85; }
+path.visite.envoye { stroke: #b39ddb; stroke-opacity: .85; }
+
 /* Panneau de liste */
 .panneau {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 1200; max-height: 60%;
@@ -161,6 +178,10 @@ path.sommet-trace { stroke: #fff; stroke-width: 2; fill: #d81b60; fill-opacity: 
   border: 0; border-bottom: 1px solid #eef0ec; background: none; padding: 10px 16px;
 }
 .liste-elements .type { font-size: 1.2rem; color: var(--orange); width: 1.2em; text-align: center; }
+.liste-elements .type.visite { color: #0b5c73; }
+.liste-elements li.avec-supprimer { display: flex; border-bottom: 1px solid #eef0ec; }
+.liste-elements li.avec-supprimer > button:first-child { flex: 1; border-bottom: 0; }
+.liste-elements li.avec-supprimer > .supprimer { width: auto; flex: none; border: 0; padding: 0 18px; }
 .liste-elements .nom { display: block; font-weight: 600; }
 .liste-elements .details, .choix .details { display: block; font-size: .82rem; color: var(--gris); }
 .panneau .vide { margin: 16px; }
