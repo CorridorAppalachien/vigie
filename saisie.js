@@ -442,7 +442,6 @@ $('formulaire').addEventListener('submit', async (e) => {
   if (!v.observateurs) erreurs.push('les observateurs');
   if (!v.date_obs) erreurs.push('la date');
   if (v.identifiant.length < 4) erreurs.push('l’identifiant (4 caractères ou plus)');
-  if (fiche.photos.length < 1) erreurs.push('au moins une photo');
   if (erreurs.length) { message('À remplir : ' + erreurs.join(', ') + '.'); return; }
 
   Object.assign(a, v);

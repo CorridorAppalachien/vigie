@@ -36,7 +36,7 @@ avec la pastille en haut à droite.
 - **Ligne** / **Polygone** : toucher la carte pour chaque sommet, ou *Sommet à ma position* en marchant.
   ↶ retire le dernier sommet; *Terminer* ouvre la fiche.
 - **Fiche** : catégorie (et sous-catégorie), observateurs, date, identifiant (heure), code de suivi,
-  commentaire et **1 à 5 photos**. Selon l’espèce, le nombre d’individus ou la taille de la colonie
+  commentaire et jusqu’à 5 photos (facultatives). Selon l’espèce, le nombre d’individus ou la taille de la colonie
   est demandé. Les photos sont réduites automatiquement (moins de 1 Mo chacune).
 - **Liste** : tous les éléments de la carte. Toucher un élément (dans la liste ou sur la carte) pour
   modifier sa fiche, *Modifier la forme sur la carte* (glisser les sommets) ou *Supprimer*.
