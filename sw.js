@@ -7,10 +7,11 @@
 // - Une fois tout arrivé, la nouvelle version remplace l'ancienne à la prochaine ouverture.
 // - Les fichiers sont toujours servis à partir de la version installée : jamais de mélange.
 //
-// ⚠ À CHAQUE MISE EN LIGNE, AUGMENTER LE NUMÉRO (sinon les téléphones ne voient pas le changement).
-//   Il s'affiche en bas de l'accueil (« V 0.6 »). Tout nouveau fichier doit aussi être ajouté à FICHIERS.
+// ⚠ À CHAQUE MISE EN LIGNE, AUGMENTER LE NUMÉRO (sinon les téléphones ne voient pas le changement)
+//   ET METTRE LE MÊME DANS app.js (const VERSION), qui l'affiche en bas de l'accueil (« V 0.8 »).
+//   Tout nouveau fichier doit aussi être ajouté à FICHIERS.
 // Nom de cache distinct de la version stable (même adresse GitHub Pages possible).
-const CACHE = 'vigie-v0.7';
+const CACHE = 'vigie-v0.8';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'geo.js', 'manifest.webmanifest',
   'stockage.js', 'saisie.js', 'visite.js', 'envoi.js', 'zip.js', 'listes.js',

@@ -116,10 +116,11 @@ en `text/javascript` (par exemple `npx http-server -p 8766`), puis ouvrir
 `lat,lon,précision,vitesse` — avec une vitesse en m/s, la position avance vers l’est).
 
 **Mise à jour** : remplacer les fichiers dans ce dépôt **et toujours augmenter la version** dans
-`sw.js` (`vigie-v0.7` → `vigie-v0.8`…). Sans ce changement, les téléphones gardent l’ancienne version.
+`sw.js` (`vigie-v0.8` → `vigie-v0.9`…), **avec le même numéro dans `app.js`** (`const VERSION`). Sans ce changement, les téléphones gardent l’ancienne version.
 Le téléphone télécharge alors toute la nouvelle version en arrière-plan et ne l’utilise qu’une fois
 complète (jamais de mélange d’ancien et de nouveau, même avec un signal faible); elle s’affiche à
-l’ouverture suivante. Le numéro apparaît en bas de l’accueil (« V 0.7 »). Un nouveau fichier doit
+l’ouverture suivante. Le numéro de la version en usage apparaît en bas de l’accueil (« V 0.8 »);
+en essai sur le poste (`localhost`), il passe au rouge si `sw.js` et `app.js` ne concordent pas. Un nouveau fichier doit
 aussi être ajouté à la liste `FICHIERS` de `sw.js`.
 
 Ne pas verser de cartes PDF réelles dans ce dépôt public.

@@ -416,23 +416,25 @@ window.addEventListener('appinstalled', () => { $('installer-android').hidden = 
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 
-// Numéro de version affiché en bas de l'accueil : celui de la copie hors ligne en usage
-// (« vigie-v0.5 » dans sw.js → « V 0.5 »).
-async function afficherVersion() {
-  try {
-    const versions = (await caches.keys())
-      .map((k) => /^vigie-v([\d.]+)$/.exec(k)).filter(Boolean).map((m) => m[1]);
-    const comparer = (a, b) => {
-      const x = a.split('.').map(Number), y = b.split('.').map(Number);
-      for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
-      return 0;
-    };
-    versions.sort(comparer);
-    $('version').textContent = versions.length ? `V ${versions[versions.length - 1]}` : '';
-  } catch { /* caches indisponible : rien à afficher */ }
+// Numéro de version affiché en bas de l'accueil : celui du code EN USAGE (et non de la dernière
+// version téléchargée, qui ne sert qu'à l'ouverture suivante).
+// ⚠ Doit être identique au numéro de CACHE dans sw.js (« vigie-v0.8 » → '0.8').
+const VERSION = '0.8';
+$('version').textContent = `V ${VERSION}`;
+
+// Vérification sur le poste de développement : sw.js et app.js doivent porter le même numéro.
+async function verifierVersion() {
+  if (!['localhost', '127.0.0.1'].includes(location.hostname) || !navigator.serviceWorker) return;
+  await navigator.serviceWorker.ready;
+  const cles = (await caches.keys()).filter((k) => k.startsWith('vigie-v'));
+  if (cles.length && !cles.includes(`vigie-v${VERSION}`)) {
+    const txt = `⚠ app.js (V ${VERSION}) ≠ sw.js (${cles.join(', ')}) : mettre le même numéro aux deux endroits`;
+    console.error(txt);
+    $('version').textContent = txt;
+    $('version').style.color = '#b3261e';
+  }
 }
-afficherVersion();
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange', afficherVersion);
+verifierVersion().catch(() => {});
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 afficherListe();
