@@ -13,7 +13,7 @@ polygones** avec une fiche et des photos, puis on **envoie** le tout au Corridor
 
 ## Installation
 
-1. Ouvrir l’adresse ci-dessus :
+1. Ouvrir l’adresse ci-dessus:
    - **Android** : dans Chrome, toucher *Installer l’application* (ou menu ⋮ → *Installer l’application*);
    - **iPhone** : dans Safari, bouton Partager → *Sur l’écran d’accueil*.
 2. Ouvrir Vigie **à partir de son icône**, une première fois avec du réseau.
