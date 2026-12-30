@@ -48,15 +48,19 @@
         Ajouter une carte PDF
         <input type="file" id="fichier" accept="application/pdf,.pdf" multiple hidden>
       </label>
+      <button id="nouveau-fond" class="bouton-principal secondaire">Carte sans PDF (fond de carte)</button>
       <p id="message" class="message" hidden></p>
       <ul id="liste" class="liste"></ul>
-      <p id="vide" class="vide">Aucune carte pour l’instant. Ajoutez un PDF géoréférencé exporté d’ArcGIS Pro.</p>
+      <p id="vide" class="vide">Aucune carte pour l’instant. Ajoutez un PDF géoréférencé exporté d’ArcGIS Pro,
+        ou ouvrez une carte sans PDF.</p>
       <details class="reglages">
         <summary>Réglages</summary>
         <label>Déclinaison magnétique (°, ouest négatif)
           <input type="number" id="declinaison" step="0.5" inputmode="decimal">
         </label>
         <p class="aide">Corrige la boussole du téléphone vers le nord vrai. Sud du Québec : environ −14 à −15°.</p>
+        <p id="tuiles-resume" class="aide"></p>
+        <button id="vider-tuiles" class="lien" hidden>Effacer les fonds de carte gardés</button>
       </details>
     </main>
     <footer class="pied">Les cartes et les données restent dans ce téléphone jusqu’à ce que vous les envoyiez.
@@ -69,6 +73,12 @@
       <button id="retour" class="rond" aria-label="Retour à la liste">‹</button>
       <span id="titre-carte"></span>
       <button id="bouton-propriete" class="pastille" aria-label="Changer la propriété"></button>
+    </div>
+
+    <div id="commandes-fond" class="commandes-fond" hidden>
+      <button id="bouton-fond">Fond : Ortho</button>
+      <button id="bouton-hors-ligne">Hors ligne</button>
+      <small id="attribution" class="attribution"></small>
     </div>
 
     <div id="avis" class="avis" role="status" hidden></div>

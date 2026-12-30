@@ -24,6 +24,24 @@ polygones** avec une fiche et des photos, puis on **envoie** le tout au Corridor
 4. À la première ouverture d’une carte, autoriser la **localisation**
    (et, sur iPhone, l’accès « mouvement et orientation » pour la boussole).
 
+## Carte sans PDF (fond de carte)
+
+Sans PDF préparé : **Carte sans PDF (fond de carte)** sur l’écran d’accueil. La carte s’ouvre sur votre
+position; la propriété se choisit comme pour un PDF. Tout fonctionne de la même façon (points, lignes,
+polygones, tracé de visite, envoi).
+
+- **Fond** : *Ortho* (orthophoto du Québec), *Lidar* (relief ombré) ou *Ortho + courbes* (courbes de
+  niveau tirées du lidar, en blanc à 50 % : aux 10 m en vue large, aux 5 m à partir du 1/10 000 environ).
+  Le bouton passe de l’un à l’autre. Le relief ombré est diffusé simplifié par le ministère : au-delà
+  du 1/15 000 environ, l’image est agrandie.
+- **Hors ligne** : le fond se télécharge au fur et à mesure, il faut donc du réseau. Avant de partir,
+  idéalement sur Wi-Fi, cadrer la propriété et toucher *Hors ligne* : la zone affichée (environ 6 km
+  de côté au plus) est gardée dans le téléphone pour tous les fonds, et encadrée en pointillé.
+  Compter environ 5 à 15 Mo pour une propriété. Les endroits déjà regardés restent aussi gardés.
+- *Réglages* → *Effacer les fonds de carte gardés* libère la place.
+
+Sources : imagerie, relief ombré et courbes de niveau lidar © Gouvernement du Québec (MRNF), licence CC BY 4.0.
+
 ## Sur le terrain
 
 **Propriété** : si le nom du PDF contient un code de propriété (ex. `TARJ_suivi_2026.pdf`), elle est
@@ -102,6 +120,7 @@ Application statique (HTML, CSS, JavaScript en modules), sans étape de compilat
 | `app.js` | accueil, affichage du PDF, GPS, boussole, installation, envoi |
 | `saisie.js` | tracé, fiche, liste, modification de forme |
 | `visite.js` | tracé de visite (chemin parcouru) |
+| `fond.js` | carte sans PDF : sources du fond de carte (liste `FONDS`), zones hors ligne |
 | `envoi.js`, `zip.js` | GeoJSON et fichier .zip (écrit sans librairie) |
 | `stockage.js` | stockage dans le téléphone (IndexedDB) |
 | `geo.js` | lecture du géoréférencement du PDF (ISO 32000, `/VP` → `/Measure /GEO`), conversions lat/long ↔ carte |
@@ -116,10 +135,12 @@ en `text/javascript` (par exemple `npx http-server -p 8766`), puis ouvrir
 `lat,lon,précision,vitesse` — avec une vitesse en m/s, la position avance vers l’est).
 
 **Mise à jour** : remplacer les fichiers dans ce dépôt **et toujours augmenter la version** dans
-`sw.js` (`vigie-v0.8` → `vigie-v0.9`…), **avec le même numéro dans `app.js`** (`const VERSION`). Sans ce changement, les téléphones gardent l’ancienne version.
+`sw.js` (`vigie-v0.9` → `vigie-v0.10`…), **avec le même numéro dans `app.js`** (`const VERSION`). Sans ce changement, les téléphones gardent l’ancienne version.
+Un nouveau fond de carte s’ajoute dans `FONDS` (`fond.js`); un nouveau serveur de tuiles, dans
+`HOTES_TUILES` (`sw.js`), pour le hors ligne. Les tuiles gardées (cache `fonds-vigie`) survivent aux mises à jour.
 Le téléphone télécharge alors toute la nouvelle version en arrière-plan et ne l’utilise qu’une fois
 complète (jamais de mélange d’ancien et de nouveau, même avec un signal faible); elle s’affiche à
-l’ouverture suivante. Le numéro de la version en usage apparaît en bas de l’accueil (« V 0.8 »);
+l’ouverture suivante. Le numéro de la version en usage apparaît en bas de l’accueil (« V 0.9 »);
 en essai sur le poste (`localhost`), il passe au rouge si `sw.js` et `app.js` ne concordent pas. Un nouveau fichier doit
 aussi être ajouté à la liste `FICHIERS` de `sw.js`.
 

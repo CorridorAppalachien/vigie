@@ -144,7 +144,7 @@ function remplirListe(els) {
     b.onclick = () => {
       $('panneau-liste').hidden = true;
       const ll = el.coords.map(versCarte);
-      if (el.type === 'point') ctx.carte.panTo(ll[0]); else ctx.carte.fitBounds(L.latLngBounds(ll), { maxZoom: 1 });
+      if (el.type === 'point') ctx.carte.panTo(ll[0]); else ctx.carte.fitBounds(L.latLngBounds(ll), { maxZoom: ctx.zoomDetail ?? 1 });
       ouvrirFiche(el);
     };
     li.append(b);
@@ -168,7 +168,7 @@ function ligneVisite(el) {
     const ll = el.segments.flat().map(versCarte);
     if (!ll.length) return;
     $('panneau-liste').hidden = true;
-    ctx.carte.fitBounds(L.latLngBounds(ll), { maxZoom: 1 });
+    ctx.carte.fitBounds(L.latLngBounds(ll), { maxZoom: ctx.zoomDetail ?? 1 });
   };
   li.append(b);
   if (!el.en_cours) {
@@ -215,7 +215,11 @@ function filtrerProprietes() {
     .normalize('NFD').replace(/[̀-ͯ]/g, '');
   const ul = $('propriete-liste');
   ul.replaceChildren();
-  for (const p of LISTES.proprietes) {
+  // Carte sans PDF : souvent hors d'une propriété, d'où « Hors propriété » en premier choix.
+  const liste = ctx.meta.type === 'fond'
+    ? [...LISTES.proprietes.filter((p) => p.code === 'HORS'), ...LISTES.proprietes.filter((p) => p.code !== 'HORS')]
+    : LISTES.proprietes;
+  for (const p of liste) {
     const texte = `${p.libelle} ${p.code}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
     if (q && !texte.includes(q)) continue;
     if (!q && candidats && !candidats.includes(p.code)) continue;

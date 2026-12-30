@@ -1048,6 +1048,11 @@ export const LISTES = {
    "organisme": "ACA"
   },
   {
+   "libelle": "Hors propriété",
+   "code": "HORS",
+   "organisme": ""
+  },
+  {
    "libelle": "Autre (préciser en commentaire)",
    "code": "AUTRE",
    "organisme": ""

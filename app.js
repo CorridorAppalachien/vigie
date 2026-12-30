@@ -1,7 +1,11 @@
 import * as pdfjsLib from './lib/pdf.min.mjs';
 import { lireGeoref, creerTransformation } from './geo.js';
-import { listerCartes, lireCarte, lireFichier, ajouterCarte, supprimerCarte, listerElements } from './stockage.js';
-import { demarrerSaisie, arreterSaisie, rafraichirSaisie } from './saisie.js';
+import { listerCartes, lireCarte, lireFichier, ajouterCarte, supprimerCarte, listerElements, majCarte } from './stockage.js';
+import { demarrerSaisie, arreterSaisie, rafraichirSaisie, avis } from './saisie.js';
+import {
+  FONDS, ATTRIBUTION, transMercator, versCarteLL, couchesFond, fondSuivant, fondChoisi, memoriserFond,
+  tuilesZone, telechargerTuiles, tailleTuiles, viderTuiles,
+} from './fond.js';
 import { demarrerVisite, quitterVisite, positionVisite, pauseVisite } from './visite.js';
 import { preparerEnvoi, partager, marquerEnvoyes, LIMITE_COURRIEL } from './envoi.js';
 import { LISTES } from './listes.js';
@@ -35,21 +39,23 @@ async function afficherListe() {
     const ouvrir = document.createElement('button');
     ouvrir.className = 'ouvrir';
     ouvrir.innerHTML = '<span class="nom"></span><span class="details"></span>';
-    ouvrir.querySelector('.nom').textContent = c.nom;
+    const fond = c.type === 'fond';
+    const zones = (c.zones || []).length;
+    ouvrir.querySelector('.nom').textContent = fond ? nomFond(c) : c.nom;
     ouvrir.querySelector('.details').textContent =
-      (c.propriete ? c.propriete + ' · ' : '') +
+      (c.propriete && !fond ? c.propriete + ' · ' : '') +
       `${siens.length} élément${siens.length > 1 ? 's' : ''}` +
       (nouveaux ? ` (${nouveaux} à envoyer)` : '') +
-      ` · ${taille(c.taille)}` +
+      (fond ? ` · ${zones ? `${zones} zone${zones > 1 ? 's' : ''} hors ligne` : 'en ligne seulement'}` : ` · ${taille(c.taille)}`) +
       (enCours ? ' · tracé de visite en cours (reprend à l’ouverture)' : '');
     ouvrir.onclick = () => ouvrirCarteEnregistree(c);
     const suppr = document.createElement('button');
     suppr.className = 'supprimer';
-    suppr.setAttribute('aria-label', 'Retirer ' + c.nom);
+    suppr.setAttribute('aria-label', 'Retirer ' + (c.type === 'fond' ? nomFond(c) : c.nom));
     suppr.textContent = '✕';
     suppr.onclick = async () => {
       const avert = nouveaux ? `\nSes ${nouveaux} élément(s) non envoyé(s) restent dans le téléphone et pourront être envoyés.` : '';
-      if (!confirm(`Retirer la carte « ${c.nom} » de ce téléphone?${avert}`)) return;
+      if (!confirm(`Retirer la carte « ${fond ? nomFond(c) : c.nom} » de ce téléphone?${avert}`)) return;
       await supprimerCarte(c.id);
       afficherListe();
     };
@@ -62,7 +68,7 @@ async function afficherListe() {
 // Codes de propriété GAP présents dans le nom du fichier, comme mots entiers
 // (séparés par _ - espace ou point), sans tenir compte des majuscules.
 // « SPCI-Sentier » l'emporte sur « SPCI » quand les deux sont trouvés.
-const CODES = [...new Set(LISTES.proprietes.map((p) => p.code))].filter((c) => c !== 'AUTRE');
+const CODES = [...new Set(LISTES.proprietes.map((p) => p.code))].filter((c) => c !== 'AUTRE' && c !== 'HORS');
 function codesDansNom(nom) {
   const echapper = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const trouves = CODES.filter((c) => new RegExp(`(^|[_\\-\\s.])${echapper(c)}($|[_\\-\\s.])`, 'i').test(nom));
@@ -98,6 +104,15 @@ $('fichier').addEventListener('change', async (e) => {
   message(refuses.length ? `Non géoréférencé ou illisible : ${refuses.join(', ')}` : '');
   afficherListe();
 });
+
+// Carte sans PDF : fond de carte en ligne. Son nom suit la propriété choisie.
+const nomFond = (c) => `Fond de carte${c.propriete ? ' – ' + (c.propriete === 'HORS' ? 'hors propriété' : c.propriete) : ''}`;
+
+$('nouveau-fond').onclick = async () => {
+  const meta = { id: crypto.randomUUID(), type: 'fond', nom: 'Fond de carte', ajout: Date.now(), taille: 0, propriete: null, zones: [] };
+  await majCarte(meta);
+  ouvrirCarteEnregistree(meta);
+};
 
 /* ---------------- Accueil : envoi au Corridor ---------------- */
 
@@ -176,6 +191,10 @@ async function ouvrirCarteEnregistree(meta) {
   demanderBoussole(); // avant tout « await » : doit rester dans le geste de l'utilisateur
   envoiPret = null;
   messageEnvoi('');
+  if (meta.type === 'fond') {
+    history.pushState({ carte: meta.id }, '');
+    return ouvrirFond(meta);
+  }
   const f = await lireFichier(meta.id);
   history.pushState({ carte: meta.id }, '');
   await ouvrirCarte(f.octets, meta);
@@ -215,21 +234,16 @@ async function ouvrirCarte(octets, meta) {
     carte.fitBounds(limites);
     carte.setMinZoom(carte.getZoom() - 1);
     carte.setMaxBounds(L.latLngBounds(limites).pad(0.3));
-    carte.on('dragstart', () => { suivre = false; $('recentrer').classList.add('actif'); });
 
-    suivre = true;
-    $('recentrer').classList.remove('actif');
     if (!trans) {
       etat('Carte sans géoréférencement : position et saisie non disponibles', 'erreur');
       $('outils').hidden = true;
+      suivre = true;
+      demarrerBoussole();
+      garderEcranAllume();
     } else {
-      $('outils').hidden = false;
-      demarrerPosition();
-      await demarrerSaisie({ carte, trans, meta, position: () => derniere, etat });
-      await demarrerVisite({ carte, trans, meta, position: () => derniere, etat, rafraichir: rafraichirSaisie });
+      await demarrerOutils(meta, 1);
     }
-    demarrerBoussole();
-    garderEcranAllume();
   } catch (err) {
     console.error(err);
     etat('Impossible d’afficher cette carte', 'erreur');
@@ -238,7 +252,120 @@ async function ouvrirCarte(octets, meta) {
   }
 }
 
+// Commun au PDF et au fond de carte : GPS, saisie, tracé de visite, boussole, écran allumé.
+// zoomDetail : zoom maximal quand on cadre un élément de la liste.
+async function demarrerOutils(meta, zoomDetail) {
+  suivre = true;
+  $('recentrer').classList.remove('actif');
+  carte.on('dragstart', () => { suivre = false; $('recentrer').classList.add('actif'); });
+  $('outils').hidden = false;
+  demarrerPosition();
+  await demarrerSaisie({ carte, trans, meta, position: () => derniere, etat, zoomDetail });
+  await demarrerVisite({ carte, trans, meta, position: () => derniere, etat, rafraichir: rafraichirSaisie });
+  demarrerBoussole();
+  garderEcranAllume();
+}
+
+/* ---------------- Fond de carte (sans PDF) ---------------- */
+
+let metaFond = null, coucheFond = null, cleFond = null, zonesFond = null, centrerSurGps = false, telechargement = null;
+
+async function ouvrirFond(meta) {
+  $('accueil').hidden = true;
+  $('vue-carte').hidden = false;
+  $('titre-carte').textContent = nomFond(meta);
+  $('commandes-fond').hidden = false;
+  $('attribution').textContent = ATTRIBUTION;
+  metaFond = meta;
+  trans = transMercator;
+  carte = L.map('carte', {
+    crs: L.CRS.Simple, minZoom: 5, maxZoom: 21, zoomSnap: 0.25, zoomDelta: 0.5,
+    attributionControl: false, zoomControl: false,
+  });
+  changerFond(fondChoisi());
+  // Dernière vue de cette carte; sinon le sud du Québec, puis la première position GPS.
+  const v = meta.vue;
+  carte.setView(v ? versCarteLL(v.lat, v.lon) : versCarteLL(45.4, -72.3), v ? v.zoom : 8);
+  centrerSurGps = !v;
+  carte.on('moveend', memoriserVue);
+  zonesFond = L.layerGroup().addTo(carte);
+  dessinerZones();
+  await demarrerOutils(meta, 18);
+  $('titre-carte').textContent = nomFond(meta);
+}
+
+function changerFond(cle) {
+  if (coucheFond) coucheFond.remove();
+  cleFond = cle;
+  memoriserFond(cle);
+  coucheFond = couchesFond(cle).addTo(carte); // tuiles sous les éléments (volets distincts de Leaflet)
+  $('bouton-fond').textContent = `Fond : ${FONDS[cle].nom}`;
+}
+$('bouton-fond').onclick = () => changerFond(fondSuivant(cleFond));
+
+let minuterieVue = null;
+function memoriserVue() {
+  clearTimeout(minuterieVue);
+  minuterieVue = setTimeout(() => {
+    if (!carte || !metaFond) return;
+    const c = carte.getCenter(), p = transMercator.versLatLon(c.lng, -c.lat);
+    metaFond.vue = { lat: p.lat, lon: p.lon, zoom: carte.getZoom() };
+    majCarte(metaFond);
+  }, 1000);
+}
+
+function dessinerZones() {
+  zonesFond.clearLayers();
+  for (const z of metaFond.zones || []) {
+    L.rectangle(z.limites, { className: 'zone-hors-ligne', interactive: false }).addTo(zonesFond);
+  }
+}
+
+// Garde la zone affichée (plus une marge) pour l'utiliser sans réseau.
+$('bouton-hors-ligne').onclick = async () => {
+  if (telechargement) { telechargement.annule = true; return; }
+  const limites = carte.getBounds().pad(0.15);
+  const { urls, mo, tropGrand } = tuilesZone(limites);
+  if (tropGrand) {
+    avis('Zone trop grande pour le hors ligne : rapprochez la vue (environ 6 km de côté au plus), puis recommencez.', 10000);
+    return;
+  }
+  if (!navigator.onLine) { avis('Pas de réseau : la zone se prépare avant de partir, idéalement sur Wi-Fi.'); return; }
+  if (!confirm(`Garder la zone affichée pour l’utiliser sans réseau?\n\n` +
+               `${Object.values(FONDS).map((f) => f.nom).join(' et ')} : environ ${Math.max(1, Math.round(mo))} Mo (${urls.length} tuiles). ` +
+               `Idéalement sur Wi-Fi.\n\nLa carte reste utilisable pendant le téléchargement.`)) return;
+  const t = telechargement = { annule: false, meta: metaFond };
+  const bouton = $('bouton-hors-ligne');
+  bouton.classList.add('actif');
+  const r = await telechargerTuiles(urls, (fait, total) => {
+    bouton.textContent = `Arrêter · ${Math.floor((fait / total) * 100)} %`;
+  }, () => t.annule);
+  telechargement = null;
+  bouton.classList.remove('actif');
+  bouton.textContent = 'Hors ligne';
+  if (metaFond !== t.meta) return; // carte fermée pendant le téléchargement
+  if (r.annule) { avis('Téléchargement arrêté : la zone n’est que partiellement gardée.'); return; }
+  const b = limites;
+  metaFond.zones = [...(metaFond.zones || []), {
+    limites: [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]], date: Date.now(),
+  }];
+  await majCarte(metaFond);
+  dessinerZones();
+  avis(r.echecs
+    ? `Zone gardée, mais ${r.echecs} tuile(s) n’ont pas pu être téléchargées (réseau ou serveur). Recommencez pour compléter.`
+    : 'Zone gardée pour le hors ligne (tous les fonds), encadrée en pointillé.', 10000);
+};
+
+function fermerFond() {
+  if (telechargement) telechargement.annule = true;
+  clearTimeout(minuterieVue);
+  $('commandes-fond').hidden = true;
+  metaFond = coucheFond = cleFond = zonesFond = null;
+  centrerSurGps = false;
+}
+
 function fermerCarte() {
+  fermerFond();
   quitterVisite();
   arreterSaisie();
   if (idSuivi !== null) navigator.geolocation.clearWatch(idSuivi);
@@ -323,7 +450,10 @@ function placerPosition(pos) {
   if (r.dedans) etat(prec, pos.precision > 30 ? 'faible' : 'ok');
   else etat(`Hors de la carte, à ${formatDistance(r.distanceHors)} · ${prec}`, 'hors');
 
-  if (suivre && r.dedans) carte.panTo(ll, { animate: true });
+  if (centrerSurGps) { // fond de carte ouvert pour la première fois : aller à sa position
+    centrerSurGps = false;
+    carte.setView(ll, 16);
+  } else if (suivre && r.dedans) carte.panTo(ll, { animate: true });
 }
 
 const formatDistance = (m) => (m >= 1000 ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(m) + ' m');
@@ -419,7 +549,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 // Numéro de version affiché en bas de l'accueil : celui du code EN USAGE (et non de la dernière
 // version téléchargée, qui ne sert qu'à l'ouverture suivante).
 // ⚠ Doit être identique au numéro de CACHE dans sw.js (« vigie-v0.8 » → '0.8').
-const VERSION = '0.8';
+const VERSION = '0.9';
 $('version').textContent = `V ${VERSION}`;
 
 // Vérification sur le poste de développement : sw.js et app.js doivent porter le même numéro.
@@ -435,6 +565,26 @@ async function verifierVersion() {
   }
 }
 verifierVersion().catch(() => {});
+
+// Réglages : fonds de carte gardés dans le téléphone (zones hors ligne et tuiles déjà vues).
+async function afficherTuiles() {
+  const n = await tailleTuiles().catch(() => 0);
+  $('tuiles-resume').textContent = n
+    ? `Fonds de carte gardés dans ce téléphone : ${n} tuiles (environ ${Math.max(1, Math.round((n * 12) / 1024))} Mo).`
+    : 'Aucun fond de carte gardé dans ce téléphone.';
+  $('vider-tuiles').hidden = !n;
+}
+$('vider-tuiles').onclick = async () => {
+  if (!confirm('Effacer les fonds de carte gardés dans ce téléphone?\n\nLes zones hors ligne devront être préparées de nouveau. Vos éléments ne sont pas touchés.')) return;
+  await viderTuiles();
+  for (const c of (await listerCartes()).filter((c) => c.type === 'fond' && c.zones?.length)) {
+    c.zones = [];
+    await majCarte(c);
+  }
+  afficherTuiles();
+  afficherListe();
+};
+document.querySelector('.reglages').addEventListener('toggle', (e) => { if (e.target.open) afficherTuiles(); });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
 
 afficherListe();

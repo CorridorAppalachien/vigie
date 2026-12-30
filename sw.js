@@ -8,13 +8,13 @@
 // - Les fichiers sont toujours servis à partir de la version installée : jamais de mélange.
 //
 // ⚠ À CHAQUE MISE EN LIGNE, AUGMENTER LE NUMÉRO (sinon les téléphones ne voient pas le changement)
-//   ET METTRE LE MÊME DANS app.js (const VERSION), qui l'affiche en bas de l'accueil (« V 0.8 »).
+//   ET METTRE LE MÊME DANS app.js (const VERSION), qui l'affiche en bas de l'accueil (« V 0.9 »).
 //   Tout nouveau fichier doit aussi être ajouté à FICHIERS.
 // Nom de cache distinct de la version stable (même adresse GitHub Pages possible).
-const CACHE = 'vigie-v0.8';
+const CACHE = 'vigie-v0.9';
 const FICHIERS = [
   './', 'index.html', 'style.css', 'app.js', 'geo.js', 'manifest.webmanifest',
-  'stockage.js', 'saisie.js', 'visite.js', 'envoi.js', 'zip.js', 'listes.js',
+  'stockage.js', 'saisie.js', 'visite.js', 'fond.js', 'envoi.js', 'zip.js', 'listes.js',
   'icones/logo.png', 'icones/icone-192.png', 'icones/icone-512.png',
   'lib/leaflet.css', 'lib/leaflet.js', 'lib/proj4.js', 'lib/pdf-lib.min.js',
   'lib/pdf.min.mjs', 'lib/pdf.worker.min.mjs',
@@ -44,9 +44,26 @@ self.addEventListener('activate', (e) => {
   );
 });
 
+// Fonds de carte (fond.js) : tuiles gardées à part, d'une version à l'autre (nom hors « vigie- »).
+// Une tuile déjà gardée (zone hors ligne ou déjà vue) est servie sans réseau; sinon, le réseau,
+// et la tuile est gardée pour la prochaine fois.
+const CACHE_TUILES = 'fonds-vigie';
+const HOTES_TUILES = ['servicesmatriciels.mern.gouv.qc.ca', 'geoegl.msp.gouv.qc.ca'];
+
+async function tuile(req) {
+  const cache = await caches.open(CACHE_TUILES);
+  const garde = await cache.match(req.url, { ignoreVary: true });
+  if (garde) return garde;
+  const r = await fetch(req);
+  if (r.ok && r.type === 'cors') cache.put(req.url, r.clone());
+  return r;
+}
+
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (e.request.method !== 'GET') return;
+  if (HOTES_TUILES.includes(url.hostname)) { e.respondWith(tuile(e.request)); return; }
+  if (url.origin !== location.origin) return;
   e.respondWith((async () => {
     // Fichier de l'application : toujours celui de la version installée.
     const garde = await caches.match(e.request, { cacheName: CACHE, ignoreSearch: true });
